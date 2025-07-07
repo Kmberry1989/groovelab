@@ -81,7 +81,7 @@ export default function DrumMachine() {
 
     useEffect(() => {
         const loadTone = async () => {
-            const ToneModule = await import('tone');
+            const ToneModule = (await import('tone')).default;
             ToneRef.current = ToneModule;
 
             kitPresetsRef.current = {
