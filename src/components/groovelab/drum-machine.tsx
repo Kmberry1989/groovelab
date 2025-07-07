@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { Drum, Play, Square, Pause, Volume2, Loader2 } from "lucide-react";
+import { Drum, Play, Square, Pause, Volume2, Loader2, Unplug } from "lucide-react";
 
 const instruments = [
     { id: 'kick', name: 'Kick' }, { id: 'snare', name: 'Snare' }, { id: 'rimshot', name: 'Rimshot' },
@@ -64,6 +64,7 @@ export default function DrumMachine() {
     const ToneRef = useRef<any>(null);
     const [isToneLoaded, setIsToneLoaded] = useState(false);
     const [audioReady, setAudioReady] = useState(false);
+    const [toneLoadError, setToneLoadError] = useState(false);
     const [isPlaying, setIsPlaying] = useState(false);
     const [currentStep, setCurrentStep] = useState(-1);
     const [sequence, setSequence] = useState(() =>
@@ -80,9 +81,19 @@ export default function DrumMachine() {
 
     useEffect(() => {
         const loadTone = async () => {
-            const ToneModule = await import('tone');
-            ToneRef.current = ToneModule;
-            setIsToneLoaded(true);
+            try {
+                await import('tone');
+                const Tone = (window as any).Tone;
+                if (Tone) {
+                    ToneRef.current = Tone;
+                    setIsToneLoaded(true);
+                } else {
+                     throw new Error("Tone.js loaded but not found on window object.");
+                }
+            } catch (error) {
+                console.error("Failed to load Tone.js:", error);
+                setToneLoadError(true);
+            }
         };
         loadTone();
     }, []);
@@ -91,7 +102,7 @@ export default function DrumMachine() {
     useEffect(() => { currentStepRef.current = currentStep; }, [currentStep]);
 
     const createSynths = useCallback((selectedKit: string) => {
-        if (!isToneLoaded || !drumBusRef.current) return;
+        if (!isToneLoaded || !drumBusRef.current || !ToneRef.current) return;
         const Tone = ToneRef.current;
         const kitPresets = {
             standard: {
@@ -151,7 +162,7 @@ export default function DrumMachine() {
     }, []);
 
     const loopCallback = useCallback((time: number) => {
-        if (!isToneLoaded) return;
+        if (!isToneLoaded || !ToneRef.current) return;
         const Tone = ToneRef.current;
         const step = currentStepRef.current;
         sequenceRef.current.forEach((instrumentSteps, instIndex) => {
@@ -181,7 +192,7 @@ export default function DrumMachine() {
     }, [isToneLoaded]);
 
     const startAudio = useCallback(async () => {
-        if (audioReady || !isToneLoaded) return;
+        if (audioReady || !isToneLoaded || !ToneRef.current) return;
         const Tone = ToneRef.current;
         
         if (Tone.context.state !== 'running') {
@@ -198,7 +209,7 @@ export default function DrumMachine() {
     }, [audioReady, createSynths, kit, loadInitialBeat, loopCallback, tempo, isToneLoaded]);
 
     const handlePlayToggle = () => {
-        if (!audioReady || !isToneLoaded) return;
+        if (!audioReady || !isToneLoaded || !ToneRef.current) return;
         const Tone = ToneRef.current;
         if (isPlaying) {
             Tone.Transport.pause();
@@ -209,7 +220,7 @@ export default function DrumMachine() {
     };
 
     const handleStop = () => {
-        if (!audioReady || !isToneLoaded) return;
+        if (!audioReady || !isToneLoaded || !ToneRef.current) return;
         const Tone = ToneRef.current;
         Tone.Transport.stop();
         currentStepRef.current = 0;
@@ -221,7 +232,7 @@ export default function DrumMachine() {
         const newTempo = parseInt(e.target.value, 10);
         if (!isNaN(newTempo)) {
             setTempo(newTempo);
-            if(audioReady && isToneLoaded) ToneRef.current.Transport.bpm.value = newTempo;
+            if(audioReady && isToneLoaded && ToneRef.current) ToneRef.current.Transport.bpm.value = newTempo;
         }
     };
     
@@ -250,7 +261,13 @@ export default function DrumMachine() {
         <Card className="w-full h-full bg-card/70 relative flex flex-col">
             {!audioReady && (
                  <div className="absolute inset-0 bg-black/70 flex items-center justify-center z-10 flex-col gap-4 rounded-lg">
-                    {!isToneLoaded ? (
+                    {toneLoadError ? (
+                        <>
+                            <Unplug className="w-16 h-16 text-destructive" />
+                            <p className="text-destructive font-semibold">Failed to load Audio Library.</p>
+                            <p className="text-xs text-muted-foreground">Please try refreshing the page.</p>
+                        </>
+                    ) : !isToneLoaded ? (
                         <>
                             <Loader2 className="w-16 h-16 text-primary animate-spin" />
                             <p className="text-sm text-muted-foreground">Loading Audio Library...</p>
