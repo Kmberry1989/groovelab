@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from 'react';
@@ -124,8 +125,8 @@ export default function DrumMachine() {
         Object.values(synthsRef.current).forEach((synth: any) => synth.dispose());
         synthsRef.current = {};
         instruments.forEach(inst => {
-            if (kitFns[inst.id]) {
-                synthsRef.current[inst.id] = kitFns[inst.id]().connect(drumBusRef.current!);
+            if (kitFns[inst.id as keyof typeof kitFns]) {
+                synthsRef.current[inst.id] = kitFns[inst.id as keyof typeof kitFns]().connect(drumBusRef.current!);
             }
         });
     }, [isToneLoaded]);
@@ -141,7 +142,7 @@ export default function DrumMachine() {
         Object.keys(initialPattern).forEach(instName => {
             const instIndex = instruments.findIndex(i => i.id === instName);
             if (instIndex > -1) {
-                initialPattern[instName].forEach(step => {
+                initialPattern[instName as keyof typeof initialPattern].forEach(step => {
                     newSequence[instIndex][step] = { active: true, velocity: instName === 'snare' ? 1.0 : 0.8 };
                 });
             }
@@ -182,7 +183,11 @@ export default function DrumMachine() {
     const startAudio = useCallback(async () => {
         if (audioReady || !isToneLoaded) return;
         const Tone = ToneRef.current;
-        await Tone.start();
+        
+        if (Tone.context.state !== 'running') {
+            await Tone.context.resume();
+        }
+
         drumBusRef.current = new Tone.Channel({ volume: 0, pan: 0 }).toDestination();
         createSynths(kit);
         loadInitialBeat();
@@ -290,13 +295,13 @@ export default function DrumMachine() {
                     ))}
                 </div>
                 <div className="flex-grow overflow-x-auto relative">
-                    <div className="grid grid-cols-16 gap-1 w-max relative">
+                    <div className="grid grid-cols-16 gap-1 w-max relative" style={{ gridTemplateColumns: `repeat(${numSteps}, 1fr)` }}>
                          {sequence.map((row, instIndex) => (
                             row.map((stepData, stepIndex) => (
                                 <div key={`${instIndex}-${stepIndex}`} className={cn(
                                     "w-10 h-10 flex items-center justify-center",
                                     stepIndex % 4 === 0 && !audioReady && "bg-muted/20",
-                                )}>
+                                )} style={{ gridRow: instIndex + 1, gridColumn: stepIndex + 1 }}>
                                     <StepButton
                                         isActive={stepData.active}
                                         velocity={stepData.velocity}
