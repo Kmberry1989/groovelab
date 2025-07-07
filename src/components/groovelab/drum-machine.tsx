@@ -175,10 +175,9 @@ export default function DrumMachine() {
                     
                     if (synth instanceof Tone.Player) {
                         synth.start(time);
-                    } else if (synth instanceof Tone.MembraneSynth) {
-                        synth.triggerAttackRelease('C2', "8n", time, stepData.velocity);
-                    } else { // For NoiseSynth, MetalSynth, etc.
-                        synth.triggerAttackRelease("8n", time, stepData.velocity);
+                    } else {
+                        const note = synth instanceof Tone.MembraneSynth ? 'C2' : undefined;
+                        synth.triggerAttackRelease(note, "8n", time, stepData.velocity);
                     }
                 }
             }
