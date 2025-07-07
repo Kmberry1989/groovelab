@@ -79,22 +79,22 @@ export default function DrumMachine() {
     const currentStepRef = useRef(0);
 
     useEffect(() => {
-        const loadTone = async () => {
-            try {
-                const ToneModule = await import('tone');
-                ToneRef.current = ToneModule;
-                // Tone is loaded onto the window object by side-effect
-                if ((window as any).Tone) {
-                    setIsToneLoaded(true);
-                } else {
-                     throw new Error("Tone.js loaded but not found on window object.");
-                }
-            } catch (error) {
-                console.error("Failed to load Tone.js:", error);
+        const startTime = Date.now();
+        const timeout = 5000; // 5 seconds timeout
+
+        const checkForTone = () => {
+            if ((window as any).Tone) {
+                ToneRef.current = (window as any).Tone;
+                setIsToneLoaded(true);
+            } else if (Date.now() - startTime > timeout) {
+                console.error("Tone.js failed to load from CDN.");
                 setToneLoadError(true);
             }
+            else {
+                setTimeout(checkForTone, 100);
+            }
         };
-        loadTone();
+        checkForTone();
     }, []);
 
     useEffect(() => { sequenceRef.current = sequence; }, [sequence]);
