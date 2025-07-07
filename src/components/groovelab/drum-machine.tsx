@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from 'react';
@@ -77,41 +76,11 @@ export default function DrumMachine() {
     const loopRef = useRef<any | null>(null);
     const sequenceRef = useRef(sequence);
     const currentStepRef = useRef(currentStep);
-    const kitPresetsRef = useRef<any>(null);
 
     useEffect(() => {
         const loadTone = async () => {
-            const ToneModule = (await import('tone')).default;
+            const ToneModule = await import('tone');
             ToneRef.current = ToneModule;
-
-            kitPresetsRef.current = {
-                standard: {
-                    kick: () => new ToneModule.MembraneSynth({ pitchDecay: 0.05, octaves: 10, oscillator: { type: "sine" }, envelope: { attack: 0.001, decay: 0.4, sustain: 0.01, release: 1.4, attackCurve: "exponential" } }),
-                    snare: () => new ToneModule.NoiseSynth({ noise: { type: 'white' }, envelope: { attack: 0.005, decay: 0.2, sustain: 0 } }),
-                    rimshot: () => new ToneModule.MembraneSynth({ pitchDecay: 0.01, octaves: 5, oscillator: { type: "square" }, envelope: { attack: 0.001, decay: 0.1, sustain: 0.01, release: 0.2 } }),
-                    highTom: () => new ToneModule.MembraneSynth({ pitchDecay: 0.05, octaves: 4, oscillator: { type: 'sine' }, envelope: { attack: 0.01, decay: 0.2, sustain: 0, release: 0.1 } }),
-                    midTom: () => new ToneModule.MembraneSynth({ pitchDecay: 0.05, octaves: 3, oscillator: { type: 'sine' }, envelope: { attack: 0.01, decay: 0.3, sustain: 0, release: 0.1 } }),
-                    lowTom: () => new ToneModule.MembraneSynth({ pitchDecay: 0.05, octaves: 2, oscillator: { type: 'sine' }, envelope: { attack: 0.01, decay: 0.4, sustain: 0, release: 0.1 } }),
-                    closedHat: () => new ToneModule.MetalSynth({ frequency: 200, envelope: { attack: 0.001, decay: 0.1, release: 0.1 }, harmonicity: 5.1, modulationIndex: 32, resonance: 4000, octaves: 1.5 }),
-                    openHat: () => new ToneModule.MetalSynth({ frequency: 200, envelope: { attack: 0.001, decay: 0.5, release: 0.5 }, harmonicity: 5.1, modulationIndex: 32, resonance: 4000, octaves: 1.5 }),
-                    crash: () => new ToneModule.MetalSynth({ frequency: 100, envelope: { attack: 0.01, decay: 1.5, release: 1 }, harmonicity: 5.1, modulationIndex: 64, resonance: 2000, octaves: 2 }),
-                    ride: () => new ToneModule.MetalSynth({ frequency: 300, envelope: { attack: 0.01, decay: 1.0, release: 0.5 }, harmonicity: 6.1, modulationIndex: 40, resonance: 5000, octaves: 1.5 }),
-                    splash: () => new ToneModule.MetalSynth({ frequency: 400, envelope: { attack: 0.005, decay: 0.6, release: 0.5 }, harmonicity: 7.1, modulationIndex: 32, resonance: 6000, octaves: 1.2 }),
-                },
-                electro: {
-                    kick: () => new ToneModule.MembraneSynth({ pitchDecay: 0.02, octaves: 6, oscillator: { type: "sine" }, envelope: { attack: 0.001, decay: 0.5, sustain: 0, release: 0.1 } }),
-                    snare: () => new ToneModule.NoiseSynth({ noise: { type: 'pink' }, envelope: { attack: 0.001, decay: 0.15, sustain: 0 } }),
-                    rimshot: () => new ToneModule.Player("https://tonejs.github.io/audio/drum-samples/CR78/rim.mp3"),
-                    highTom: () => new ToneModule.MembraneSynth({ pitchDecay: 0.01, octaves: 5, oscillator: { type: 'triangle' }, envelope: { attack: 0.001, decay: 0.2, sustain: 0 } }),
-                    midTom: () => new ToneModule.MembraneSynth({ pitchDecay: 0.01, octaves: 4, oscillator: { type: 'triangle' }, envelope: { attack: 0.001, decay: 0.3, sustain: 0 } }),
-                    lowTom: () => new ToneModule.MembraneSynth({ pitchDecay: 0.01, octaves: 3, oscillator: { type: 'triangle' }, envelope: { attack: 0.001, decay: 0.4, sustain: 0 } }),
-                    closedHat: () => new ToneModule.MetalSynth({ frequency: 400, envelope: { attack: 0.001, decay: 0.05, release: 0.05 }, harmonicity: 3.1, modulationIndex: 64, resonance: 4000, octaves: 1 }),
-                    openHat: () => new ToneModule.MetalSynth({ frequency: 400, envelope: { attack: 0.001, decay: 0.4, release: 0.4 }, harmonicity: 3.1, modulationIndex: 64, resonance: 4000, octaves: 1 }),
-                    crash: () => new ToneModule.Player("https://tonejs.github.io/audio/drum-samples/CR78/cowbell.mp3"),
-                    ride: () => new ToneModule.Player("https://tonejs.github.io/audio/drum-samples/CR78/hihat.mp3"),
-                    splash: () => new ToneModule.Player("https://tonejs.github.io/audio/drum-samples/CR78/clave.mp3"),
-                },
-            };
             setIsToneLoaded(true);
         };
         loadTone();
@@ -122,7 +91,36 @@ export default function DrumMachine() {
 
     const createSynths = useCallback((selectedKit: string) => {
         if (!isToneLoaded || !drumBusRef.current) return;
-        const kitFns = kitPresetsRef.current[selectedKit];
+        const Tone = ToneRef.current;
+        const kitPresets = {
+            standard: {
+                kick: () => new Tone.MembraneSynth({ pitchDecay: 0.05, octaves: 10, oscillator: { type: "sine" }, envelope: { attack: 0.001, decay: 0.4, sustain: 0.01, release: 1.4, attackCurve: "exponential" } }),
+                snare: () => new Tone.NoiseSynth({ noise: { type: 'white' }, envelope: { attack: 0.005, decay: 0.2, sustain: 0 } }),
+                rimshot: () => new Tone.MembraneSynth({ pitchDecay: 0.01, octaves: 5, oscillator: { type: "square" }, envelope: { attack: 0.001, decay: 0.1, sustain: 0.01, release: 0.2 } }),
+                highTom: () => new Tone.MembraneSynth({ pitchDecay: 0.05, octaves: 4, oscillator: { type: 'sine' }, envelope: { attack: 0.01, decay: 0.2, sustain: 0, release: 0.1 } }),
+                midTom: () => new Tone.MembraneSynth({ pitchDecay: 0.05, octaves: 3, oscillator: { type: 'sine' }, envelope: { attack: 0.01, decay: 0.3, sustain: 0, release: 0.1 } }),
+                lowTom: () => new Tone.MembraneSynth({ pitchDecay: 0.05, octaves: 2, oscillator: { type: 'sine' }, envelope: { attack: 0.01, decay: 0.4, sustain: 0, release: 0.1 } }),
+                closedHat: () => new Tone.MetalSynth({ frequency: 200, envelope: { attack: 0.001, decay: 0.1, release: 0.1 }, harmonicity: 5.1, modulationIndex: 32, resonance: 4000, octaves: 1.5 }),
+                openHat: () => new Tone.MetalSynth({ frequency: 200, envelope: { attack: 0.001, decay: 0.5, release: 0.5 }, harmonicity: 5.1, modulationIndex: 32, resonance: 4000, octaves: 1.5 }),
+                crash: () => new Tone.MetalSynth({ frequency: 100, envelope: { attack: 0.01, decay: 1.5, release: 1 }, harmonicity: 5.1, modulationIndex: 64, resonance: 2000, octaves: 2 }),
+                ride: () => new Tone.MetalSynth({ frequency: 300, envelope: { attack: 0.01, decay: 1.0, release: 0.5 }, harmonicity: 6.1, modulationIndex: 40, resonance: 5000, octaves: 1.5 }),
+                splash: () => new Tone.MetalSynth({ frequency: 400, envelope: { attack: 0.005, decay: 0.6, release: 0.5 }, harmonicity: 7.1, modulationIndex: 32, resonance: 6000, octaves: 1.2 }),
+            },
+            electro: {
+                kick: () => new Tone.MembraneSynth({ pitchDecay: 0.02, octaves: 6, oscillator: { type: "sine" }, envelope: { attack: 0.001, decay: 0.5, sustain: 0, release: 0.1 } }),
+                snare: () => new Tone.NoiseSynth({ noise: { type: 'pink' }, envelope: { attack: 0.001, decay: 0.15, sustain: 0 } }),
+                rimshot: () => new Tone.Player("https://tonejs.github.io/audio/drum-samples/CR78/rim.mp3"),
+                highTom: () => new Tone.MembraneSynth({ pitchDecay: 0.01, octaves: 5, oscillator: { type: 'triangle' }, envelope: { attack: 0.001, decay: 0.2, sustain: 0 } }),
+                midTom: () => new Tone.MembraneSynth({ pitchDecay: 0.01, octaves: 4, oscillator: { type: 'triangle' }, envelope: { attack: 0.001, decay: 0.3, sustain: 0 } }),
+                lowTom: () => new Tone.MembraneSynth({ pitchDecay: 0.01, octaves: 3, oscillator: { type: 'triangle' }, envelope: { attack: 0.001, decay: 0.4, sustain: 0 } }),
+                closedHat: () => new Tone.MetalSynth({ frequency: 400, envelope: { attack: 0.001, decay: 0.05, release: 0.05 }, harmonicity: 3.1, modulationIndex: 64, resonance: 4000, octaves: 1 }),
+                openHat: () => new Tone.MetalSynth({ frequency: 400, envelope: { attack: 0.001, decay: 0.4, release: 0.4 }, harmonicity: 3.1, modulationIndex: 64, resonance: 4000, octaves: 1 }),
+                crash: () => new Tone.Player("https://tonejs.github.io/audio/drum-samples/CR78/cowbell.mp3"),
+                ride: () => new Tone.Player("https://tonejs.github.io/audio/drum-samples/CR78/hihat.mp3"),
+                splash: () => new Tone.Player("https://tonejs.github.io/audio/drum-samples/CR78/clave.mp3"),
+            },
+        };
+        const kitFns = kitPresets[selectedKit as keyof typeof kitPresets];
         Object.values(synthsRef.current).forEach((synth: any) => synth.dispose());
         synthsRef.current = {};
         instruments.forEach(inst => {
