@@ -1,13 +1,13 @@
+
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from 'react';
-import * as Tone from 'tone';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { Drum, Play, Square, Pause, Volume2 } from "lucide-react";
+import { Drum, Play, Square, Pause, Volume2, Loader2 } from "lucide-react";
 
 const instruments = [
     { id: 'kick', name: 'Kick' }, { id: 'snare', name: 'Snare' }, { id: 'rimshot', name: 'Rimshot' },
@@ -18,43 +18,19 @@ const instruments = [
 const numSteps = 16;
 const numInstruments = instruments.length;
 
-const kitPresets = {
-    standard: {
-        kick: () => new Tone.MembraneSynth({ pitchDecay: 0.05, octaves: 10, oscillator: { type: "sine" }, envelope: { attack: 0.001, decay: 0.4, sustain: 0.01, release: 1.4, attackCurve: "exponential" } }),
-        snare: () => new Tone.NoiseSynth({ noise: { type: 'white' }, envelope: { attack: 0.005, decay: 0.2, sustain: 0 } }),
-        rimshot: () => new Tone.MembraneSynth({ pitchDecay: 0.01, octaves: 5, oscillator: { type: "square" }, envelope: { attack: 0.001, decay: 0.1, sustain: 0.01, release: 0.2 } }),
-        highTom: () => new Tone.MembraneSynth({ pitchDecay: 0.05, octaves: 4, oscillator: { type: 'sine' }, envelope: { attack: 0.01, decay: 0.2, sustain: 0, release: 0.1 } }),
-        midTom: () => new Tone.MembraneSynth({ pitchDecay: 0.05, octaves: 3, oscillator: { type: 'sine' }, envelope: { attack: 0.01, decay: 0.3, sustain: 0, release: 0.1 } }),
-        lowTom: () => new Tone.MembraneSynth({ pitchDecay: 0.05, octaves: 2, oscillator: { type: 'sine' }, envelope: { attack: 0.01, decay: 0.4, sustain: 0, release: 0.1 } }),
-        closedHat: () => new Tone.MetalSynth({ frequency: 200, envelope: { attack: 0.001, decay: 0.1, release: 0.1 }, harmonicity: 5.1, modulationIndex: 32, resonance: 4000, octaves: 1.5 }),
-        openHat: () => new Tone.MetalSynth({ frequency: 200, envelope: { attack: 0.001, decay: 0.5, release: 0.5 }, harmonicity: 5.1, modulationIndex: 32, resonance: 4000, octaves: 1.5 }),
-        crash: () => new Tone.MetalSynth({ frequency: 100, envelope: { attack: 0.01, decay: 1.5, release: 1 }, harmonicity: 5.1, modulationIndex: 64, resonance: 2000, octaves: 2 }),
-        ride: () => new Tone.MetalSynth({ frequency: 300, envelope: { attack: 0.01, decay: 1.0, release: 0.5 }, harmonicity: 6.1, modulationIndex: 40, resonance: 5000, octaves: 1.5 }),
-        splash: () => new Tone.MetalSynth({ frequency: 400, envelope: { attack: 0.005, decay: 0.6, release: 0.5 }, harmonicity: 7.1, modulationIndex: 32, resonance: 6000, octaves: 1.2 }),
-    },
-    electro: {
-        kick: () => new Tone.MembraneSynth({ pitchDecay: 0.02, octaves: 6, oscillator: { type: "sine" }, envelope: { attack: 0.001, decay: 0.5, sustain: 0, release: 0.1 } }),
-        snare: () => new Tone.NoiseSynth({ noise: { type: 'pink' }, envelope: { attack: 0.001, decay: 0.15, sustain: 0 } }),
-        rimshot: () => new Tone.Player("https://tonejs.github.io/audio/drum-samples/CR78/rim.mp3"),
-        highTom: () => new Tone.MembraneSynth({ pitchDecay: 0.01, octaves: 5, oscillator: { type: 'triangle' }, envelope: { attack: 0.001, decay: 0.2, sustain: 0 } }),
-        midTom: () => new Tone.MembraneSynth({ pitchDecay: 0.01, octaves: 4, oscillator: { type: 'triangle' }, envelope: { attack: 0.001, decay: 0.3, sustain: 0 } }),
-        lowTom: () => new Tone.MembraneSynth({ pitchDecay: 0.01, octaves: 3, oscillator: { type: 'triangle' }, envelope: { attack: 0.001, decay: 0.4, sustain: 0 } }),
-        closedHat: () => new Tone.MetalSynth({ frequency: 400, envelope: { attack: 0.001, decay: 0.05, release: 0.05 }, harmonicity: 3.1, modulationIndex: 64, resonance: 4000, octaves: 1 }),
-        openHat: () => new Tone.MetalSynth({ frequency: 400, envelope: { attack: 0.001, decay: 0.4, release: 0.4 }, harmonicity: 3.1, modulationIndex: 64, resonance: 4000, octaves: 1 }),
-        crash: () => new Tone.Player("https://tonejs.github.io/audio/drum-samples/CR78/cowbell.mp3"),
-        ride: () => new Tone.Player("https://tonejs.github.io/audio/drum-samples/CR78/hihat.mp3"),
-        splash: () => new Tone.Player("https://tonejs.github.io/audio/drum-samples/CR78/clave.mp3"),
-    },
-};
-
-const StepButton = ({ isActive, velocity, onUpdate, onToggle }) => {
-    const handlePointerDown = (e) => {
+const StepButton = ({ isActive, velocity, onUpdate, onToggle }: {
+  isActive: boolean;
+  velocity: number;
+  onUpdate: (velocity: number) => void;
+  onToggle: () => void;
+}) => {
+    const handlePointerDown = (e: React.PointerEvent) => {
         e.preventDefault();
         const cell = e.currentTarget;
         cell.setPointerCapture(e.pointerId);
         let hasDragged = false;
 
-        const moveHandler = (moveEvent) => {
+        const moveHandler = (moveEvent: PointerEvent) => {
             hasDragged = true;
             const rect = cell.getBoundingClientRect();
             const y = moveEvent.clientY - rect.top;
@@ -85,6 +61,8 @@ const StepButton = ({ isActive, velocity, onUpdate, onToggle }) => {
 };
 
 export default function DrumMachine() {
+    const ToneRef = useRef<any>(null);
+    const [isToneLoaded, setIsToneLoaded] = useState(false);
     const [audioReady, setAudioReady] = useState(false);
     const [isPlaying, setIsPlaying] = useState(false);
     const [currentStep, setCurrentStep] = useState(-1);
@@ -94,30 +72,68 @@ export default function DrumMachine() {
     const [tempo, setTempo] = useState(120);
     const [kit, setKit] = useState('standard');
 
-    const synthsRef = useRef({});
-    const drumBusRef = useRef(null);
-    const loopRef = useRef(null);
+    const synthsRef = useRef<{ [key: string]: any }>({});
+    const drumBusRef = useRef<any | null>(null);
+    const loopRef = useRef<any | null>(null);
     const sequenceRef = useRef(sequence);
     const currentStepRef = useRef(currentStep);
+    const kitPresetsRef = useRef<any>(null);
+
+    useEffect(() => {
+        const loadTone = async () => {
+            const ToneModule = await import('tone');
+            ToneRef.current = ToneModule;
+
+            kitPresetsRef.current = {
+                standard: {
+                    kick: () => new ToneModule.MembraneSynth({ pitchDecay: 0.05, octaves: 10, oscillator: { type: "sine" }, envelope: { attack: 0.001, decay: 0.4, sustain: 0.01, release: 1.4, attackCurve: "exponential" } }),
+                    snare: () => new ToneModule.NoiseSynth({ noise: { type: 'white' }, envelope: { attack: 0.005, decay: 0.2, sustain: 0 } }),
+                    rimshot: () => new ToneModule.MembraneSynth({ pitchDecay: 0.01, octaves: 5, oscillator: { type: "square" }, envelope: { attack: 0.001, decay: 0.1, sustain: 0.01, release: 0.2 } }),
+                    highTom: () => new ToneModule.MembraneSynth({ pitchDecay: 0.05, octaves: 4, oscillator: { type: 'sine' }, envelope: { attack: 0.01, decay: 0.2, sustain: 0, release: 0.1 } }),
+                    midTom: () => new ToneModule.MembraneSynth({ pitchDecay: 0.05, octaves: 3, oscillator: { type: 'sine' }, envelope: { attack: 0.01, decay: 0.3, sustain: 0, release: 0.1 } }),
+                    lowTom: () => new ToneModule.MembraneSynth({ pitchDecay: 0.05, octaves: 2, oscillator: { type: 'sine' }, envelope: { attack: 0.01, decay: 0.4, sustain: 0, release: 0.1 } }),
+                    closedHat: () => new ToneModule.MetalSynth({ frequency: 200, envelope: { attack: 0.001, decay: 0.1, release: 0.1 }, harmonicity: 5.1, modulationIndex: 32, resonance: 4000, octaves: 1.5 }),
+                    openHat: () => new ToneModule.MetalSynth({ frequency: 200, envelope: { attack: 0.001, decay: 0.5, release: 0.5 }, harmonicity: 5.1, modulationIndex: 32, resonance: 4000, octaves: 1.5 }),
+                    crash: () => new ToneModule.MetalSynth({ frequency: 100, envelope: { attack: 0.01, decay: 1.5, release: 1 }, harmonicity: 5.1, modulationIndex: 64, resonance: 2000, octaves: 2 }),
+                    ride: () => new ToneModule.MetalSynth({ frequency: 300, envelope: { attack: 0.01, decay: 1.0, release: 0.5 }, harmonicity: 6.1, modulationIndex: 40, resonance: 5000, octaves: 1.5 }),
+                    splash: () => new ToneModule.MetalSynth({ frequency: 400, envelope: { attack: 0.005, decay: 0.6, release: 0.5 }, harmonicity: 7.1, modulationIndex: 32, resonance: 6000, octaves: 1.2 }),
+                },
+                electro: {
+                    kick: () => new ToneModule.MembraneSynth({ pitchDecay: 0.02, octaves: 6, oscillator: { type: "sine" }, envelope: { attack: 0.001, decay: 0.5, sustain: 0, release: 0.1 } }),
+                    snare: () => new ToneModule.NoiseSynth({ noise: { type: 'pink' }, envelope: { attack: 0.001, decay: 0.15, sustain: 0 } }),
+                    rimshot: () => new ToneModule.Player("https://tonejs.github.io/audio/drum-samples/CR78/rim.mp3"),
+                    highTom: () => new ToneModule.MembraneSynth({ pitchDecay: 0.01, octaves: 5, oscillator: { type: 'triangle' }, envelope: { attack: 0.001, decay: 0.2, sustain: 0 } }),
+                    midTom: () => new ToneModule.MembraneSynth({ pitchDecay: 0.01, octaves: 4, oscillator: { type: 'triangle' }, envelope: { attack: 0.001, decay: 0.3, sustain: 0 } }),
+                    lowTom: () => new ToneModule.MembraneSynth({ pitchDecay: 0.01, octaves: 3, oscillator: { type: 'triangle' }, envelope: { attack: 0.001, decay: 0.4, sustain: 0 } }),
+                    closedHat: () => new ToneModule.MetalSynth({ frequency: 400, envelope: { attack: 0.001, decay: 0.05, release: 0.05 }, harmonicity: 3.1, modulationIndex: 64, resonance: 4000, octaves: 1 }),
+                    openHat: () => new ToneModule.MetalSynth({ frequency: 400, envelope: { attack: 0.001, decay: 0.4, release: 0.4 }, harmonicity: 3.1, modulationIndex: 64, resonance: 4000, octaves: 1 }),
+                    crash: () => new ToneModule.Player("https://tonejs.github.io/audio/drum-samples/CR78/cowbell.mp3"),
+                    ride: () => new ToneModule.Player("https://tonejs.github.io/audio/drum-samples/CR78/hihat.mp3"),
+                    splash: () => new ToneModule.Player("https://tonejs.github.io/audio/drum-samples/CR78/clave.mp3"),
+                },
+            };
+            setIsToneLoaded(true);
+        };
+        loadTone();
+    }, []);
 
     useEffect(() => { sequenceRef.current = sequence; }, [sequence]);
     useEffect(() => { currentStepRef.current = currentStep; }, [currentStep]);
 
-    const createSynths = useCallback((selectedKit) => {
-        if (drumBusRef.current) {
-            Object.values(synthsRef.current).forEach(synth => synth.dispose());
-            synthsRef.current = {};
-            const kitFns = kitPresets[selectedKit];
-            instruments.forEach(inst => {
-                if (kitFns[inst.id]) {
-                    synthsRef.current[inst.id] = kitFns[inst.id]().connect(drumBusRef.current);
-                }
-            });
-        }
-    }, []);
+    const createSynths = useCallback((selectedKit: string) => {
+        if (!isToneLoaded || !drumBusRef.current) return;
+        const kitFns = kitPresetsRef.current[selectedKit];
+        Object.values(synthsRef.current).forEach((synth: any) => synth.dispose());
+        synthsRef.current = {};
+        instruments.forEach(inst => {
+            if (kitFns[inst.id]) {
+                synthsRef.current[inst.id] = kitFns[inst.id]().connect(drumBusRef.current!);
+            }
+        });
+    }, [isToneLoaded]);
 
     const loadInitialBeat = useCallback(() => {
-        const initialPattern = {
+        const initialPattern: { [key: string]: number[] } = {
             kick: [0, 4, 8, 12],
             snare: [4, 12],
             closedHat: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
@@ -135,7 +151,9 @@ export default function DrumMachine() {
         setSequence(newSequence);
     }, []);
 
-    const loopCallback = useCallback((time) => {
+    const loopCallback = useCallback((time: number) => {
+        if (!isToneLoaded) return;
+        const Tone = ToneRef.current;
         const step = currentStepRef.current;
         sequenceRef.current.forEach((instrumentSteps, instIndex) => {
             const stepData = instrumentSteps[step];
@@ -161,10 +179,11 @@ export default function DrumMachine() {
             setCurrentStep(step);
         }, time);
         currentStepRef.current = (step + 1) % numSteps;
-    }, []);
+    }, [isToneLoaded]);
 
     const startAudio = useCallback(async () => {
-        if (audioReady) return;
+        if (audioReady || !isToneLoaded) return;
+        const Tone = ToneRef.current;
         await Tone.start();
         drumBusRef.current = new Tone.Channel({ volume: 0, pan: 0 }).toDestination();
         createSynths(kit);
@@ -173,10 +192,11 @@ export default function DrumMachine() {
         loopRef.current = new Tone.Loop(loopCallback, '16n').start(0);
         setAudioReady(true);
         console.log("Audio is ready");
-    }, [audioReady, createSynths, kit, loadInitialBeat, loopCallback, tempo]);
+    }, [audioReady, createSynths, kit, loadInitialBeat, loopCallback, tempo, isToneLoaded]);
 
     const handlePlayToggle = () => {
-        if (!audioReady) return;
+        if (!audioReady || !isToneLoaded) return;
+        const Tone = ToneRef.current;
         if (isPlaying) {
             Tone.Transport.pause();
         } else {
@@ -186,35 +206,36 @@ export default function DrumMachine() {
     };
 
     const handleStop = () => {
-        if (!audioReady) return;
+        if (!audioReady || !isToneLoaded) return;
+        const Tone = ToneRef.current;
         Tone.Transport.stop();
         currentStepRef.current = 0;
         setCurrentStep(-1);
         setIsPlaying(false);
     };
 
-    const handleTempoChange = (e) => {
+    const handleTempoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const newTempo = parseInt(e.target.value, 10);
         if (!isNaN(newTempo)) {
             setTempo(newTempo);
-            if(audioReady) Tone.Transport.bpm.value = newTempo;
+            if(audioReady && isToneLoaded) ToneRef.current.Transport.bpm.value = newTempo;
         }
     };
     
-    const handleKitChange = (newKit) => {
+    const handleKitChange = (newKit: string) => {
         setKit(newKit);
-        if (audioReady) {
+        if (audioReady && isToneLoaded) {
            createSynths(newKit);
         }
     };
 
-    const updateStep = (instIndex, stepIndex, newVelocity) => {
+    const updateStep = (instIndex: number, stepIndex: number, newVelocity: number) => {
         const newSequence = sequence.map(row => [...row]);
         newSequence[instIndex][stepIndex] = { active: newVelocity > 0.05, velocity: newVelocity };
         setSequence(newSequence);
     };
 
-    const toggleStep = (instIndex, stepIndex) => {
+    const toggleStep = (instIndex: number, stepIndex: number) => {
         const newSequence = sequence.map(row => [...row]);
         const currentStepData = newSequence[instIndex][stepIndex];
         const isActive = currentStepData.active;
@@ -226,9 +247,18 @@ export default function DrumMachine() {
         <Card className="w-full h-full bg-card/70 relative flex flex-col">
             {!audioReady && (
                  <div className="absolute inset-0 bg-black/70 flex items-center justify-center z-10 flex-col gap-4 rounded-lg">
-                    <Volume2 className="w-16 h-16 text-primary animate-pulse" />
-                    <Button size="lg" onClick={startAudio}>Start Audio Engine</Button>
-                    <p className="text-sm text-muted-foreground">Click to enable audio playback</p>
+                    {!isToneLoaded ? (
+                        <>
+                            <Loader2 className="w-16 h-16 text-primary animate-spin" />
+                            <p className="text-sm text-muted-foreground">Loading Audio Library...</p>
+                        </>
+                    ) : (
+                        <>
+                            <Volume2 className="w-16 h-16 text-primary animate-pulse" />
+                            <Button size="lg" onClick={startAudio}>Start Audio Engine</Button>
+                            <p className="text-sm text-muted-foreground">Click to enable audio playback</p>
+                        </>
+                    )}
                 </div>
             )}
             <CardHeader className="flex flex-row items-center justify-between gap-2">
@@ -237,7 +267,7 @@ export default function DrumMachine() {
                     <CardTitle>Drum Machine</CardTitle>
                 </div>
                  <div className="flex items-center gap-4">
-                    <Select value={kit} onValueChange={handleKitChange}>
+                    <Select value={kit} onValueChange={handleKitChange} disabled={!audioReady}>
                         <SelectTrigger className="w-[120px]">
                             <SelectValue placeholder="Select Kit" />
                         </SelectTrigger>
@@ -247,10 +277,10 @@ export default function DrumMachine() {
                         </SelectContent>
                     </Select>
                     <div className="flex items-center gap-2">
-                        <Button onClick={handlePlayToggle} variant={isPlaying ? "secondary" : "default"} size="icon">{isPlaying ? <Pause/> : <Play />}</Button>
-                        <Button onClick={handleStop} variant="outline" size="icon"><Square/></Button>
+                        <Button onClick={handlePlayToggle} variant={isPlaying ? "secondary" : "default"} size="icon" disabled={!audioReady}>{isPlaying ? <Pause/> : <Play />}</Button>
+                        <Button onClick={handleStop} variant="outline" size="icon" disabled={!audioReady}><Square/></Button>
                     </div>
-                    <Input type="number" value={tempo} onChange={handleTempoChange} className="w-24 text-center" min="40" max="240"/>
+                    <Input type="number" value={tempo} onChange={handleTempoChange} className="w-24 text-center" min="40" max="240" disabled={!audioReady} />
                 </div>
             </CardHeader>
             <CardContent className="flex-grow flex gap-2 overflow-hidden">
