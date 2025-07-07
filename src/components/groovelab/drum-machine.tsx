@@ -81,10 +81,10 @@ export default function DrumMachine() {
     useEffect(() => {
         const loadTone = async () => {
             try {
-                await import('tone');
-                const Tone = (window as any).Tone;
-                if (Tone) {
-                    ToneRef.current = Tone;
+                const ToneModule = await import('tone');
+                ToneRef.current = ToneModule;
+                // Tone is loaded onto the window object by side-effect
+                if ((window as any).Tone) {
                     setIsToneLoaded(true);
                 } else {
                      throw new Error("Tone.js loaded but not found on window object.");
@@ -172,13 +172,13 @@ export default function DrumMachine() {
                     if (instId === 'closedHat' && synthsRef.current.openHat?.state === 'started') {
                          synthsRef.current.openHat.stop(time);
                     }
-                    if(synth instanceof Tone.Player) {
-                        synth.start(time, 0, '16n', 0, stepData.velocity);
-                    } else {
-                        synth.triggerAttackRelease(
-                           synth instanceof Tone.MembraneSynth ? 'C2' : undefined,
-                           "8n", time, stepData.velocity
-                        );
+                    
+                    if (synth instanceof Tone.Player) {
+                        synth.start(time);
+                    } else if (synth instanceof Tone.MembraneSynth) {
+                        synth.triggerAttackRelease('C2', "8n", time, stepData.velocity);
+                    } else { // For NoiseSynth, MetalSynth, etc.
+                        synth.triggerAttackRelease("8n", time, stepData.velocity);
                     }
                 }
             }
