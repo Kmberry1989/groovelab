@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from 'react';
@@ -77,7 +76,7 @@ export default function DrumMachine() {
     const drumBusRef = useRef<any | null>(null);
     const loopRef = useRef<any | null>(null);
     const sequenceRef = useRef(sequence);
-    const currentStepRef = useRef(currentStep);
+    const currentStepRef = useRef(0);
 
     useEffect(() => {
         const loadTone = async () => {
@@ -99,7 +98,6 @@ export default function DrumMachine() {
     }, []);
 
     useEffect(() => { sequenceRef.current = sequence; }, [sequence]);
-    useEffect(() => { currentStepRef.current = currentStep; }, [currentStep]);
 
     const createSynths = useCallback((selectedKit: string) => {
         if (!isToneLoaded || !drumBusRef.current || !ToneRef.current) return;
